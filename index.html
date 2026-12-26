@@ -5023,7 +5023,7 @@
                 const localUsers = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
                 const fbUsersCount = usersData?.list?.length || 0;
                 
-                if (fbUsersCount >= localUsers.length && fbUsersCount > 0) {
+                if (fbUsersCount > 0) {
                     registeredUsers = usersData.list;
                     localStorage.setItem('registeredUsers', JSON.stringify(registeredUsers));
                 } else if (localUsers.length > 0) {
@@ -5064,7 +5064,7 @@
                 const localMainAttCount = Object.keys(localMainAtt).length;
                 
                 // 더 많은 데이터를 가진 쪽 사용 (빈 데이터로 덮어쓰기 방지)
-                if (fbMainAttCount >= localMainAttCount && fbMainAttCount > 0) {
+                if (fbMainAttCount > 0) {
                     localStorage.setItem('mainAttendance', JSON.stringify(mainAttendanceData.data));
                     console.log('Firebase에서 출석 로드:', fbMainAttCount + '일');
                 } else if (localMainAttCount > 0) {
@@ -5078,7 +5078,7 @@
                 const fbVisitorCount = visitorDataFromFB?.data ? Object.keys(visitorDataFromFB.data).length : 0;
                 const localVisitorCount = Object.keys(localVisitor).length;
                 
-                if (fbVisitorCount >= localVisitorCount && fbVisitorCount > 0) {
+                if (fbVisitorCount > 0) {
                     localStorage.setItem('visitorData', JSON.stringify(visitorDataFromFB.data));
                 } else if (localVisitorCount > 0) {
                     await saveToFirestore('visitorData', { data: localVisitor });
@@ -5089,7 +5089,7 @@
                 const localChurchVisitors = JSON.parse(localStorage.getItem('churchVisitors') || '[]');
                 const fbChurchVisitorsCount = churchVisitorsData?.list?.length || 0;
                 
-                if (fbChurchVisitorsCount >= localChurchVisitors.length && fbChurchVisitorsCount > 0) {
+                if (fbChurchVisitorsCount > 0) {
                     localStorage.setItem('churchVisitors', JSON.stringify(churchVisitorsData.list));
                     console.log('Firebase에서 방문자 명단 로드:', fbChurchVisitorsCount + '명');
                 } else if (localChurchVisitors.length > 0) {
@@ -5103,7 +5103,7 @@
                 const fbAttVisitorsCount = attendanceVisitorsData?.data ? Object.keys(attendanceVisitorsData.data).length : 0;
                 const localAttVisitorsCount = Object.keys(localAttVisitors).length;
                 
-                if (fbAttVisitorsCount >= localAttVisitorsCount && fbAttVisitorsCount > 0) {
+                if (fbAttVisitorsCount > 0) {
                     localStorage.setItem('attendanceVisitors', JSON.stringify(attendanceVisitorsData.data));
                     console.log('Firebase에서 출석 방문자 로드:', fbAttVisitorsCount + '건');
                 } else if (localAttVisitorsCount > 0) {
@@ -5127,7 +5127,7 @@
                 const localCells = JSON.parse(localStorage.getItem('cells') || '[]');
                 const fbCellsCount = cellsData?.list?.length || 0;
                 
-                if (fbCellsCount >= localCells.length && fbCellsCount > 0) {
+                if (fbCellsCount > 0) {
                     localStorage.setItem('cells', JSON.stringify(cellsData.list));
                 } else if (localCells.length > 0) {
                     await saveToFirestore('cells', { list: localCells });
@@ -5138,7 +5138,7 @@
                 const localDepartments = JSON.parse(localStorage.getItem('departments') || '[]');
                 const fbDeptsCount = departmentsData?.list?.length || 0;
                 
-                if (fbDeptsCount >= localDepartments.length && fbDeptsCount > 0) {
+                if (fbDeptsCount > 0) {
                     localStorage.setItem('departments', JSON.stringify(departmentsData.list));
                     departments = departmentsData.list;
                     console.log('Firebase에서 부서 데이터 로드:', fbDeptsCount + '개');
@@ -5187,7 +5187,7 @@
                 const fbCellAttCount = cellAttendanceData?.data ? Object.keys(cellAttendanceData.data).length : 0;
                 const localCellAttCount = Object.keys(localCellAtt).length;
                 
-                if (fbCellAttCount >= localCellAttCount && fbCellAttCount > 0) {
+                if (fbCellAttCount > 0) {
                     localStorage.setItem('cellAttendance', JSON.stringify(cellAttendanceData.data));
                 } else if (localCellAttCount > 0) {
                     await saveToFirestore('cellAttendance', { data: localCellAtt });
@@ -5199,7 +5199,7 @@
                 const fbCellSundayAttCount = cellSundayAttData?.data ? Object.keys(cellSundayAttData.data).length : 0;
                 const localCellSundayAttCount = Object.keys(localCellSundayAtt).length;
                 
-                if (fbCellSundayAttCount >= localCellSundayAttCount && fbCellSundayAttCount > 0) {
+                if (fbCellSundayAttCount > 0) {
                     localStorage.setItem('cellSundayAttendance', JSON.stringify(cellSundayAttData.data));
                     console.log('Firebase에서 주일예배 출석(구역) 로드:', fbCellSundayAttCount + '건');
                 } else if (localCellSundayAttCount > 0) {
@@ -5296,7 +5296,7 @@
                 const localOfferings = JSON.parse(localStorage.getItem('churchOfferings') || '[]');
                 const fbOfferingsCount = churchOfferingsData?.list?.length || 0;
                 
-                if (fbOfferingsCount >= localOfferings.length && fbOfferingsCount > 0) {
+                if (fbOfferingsCount > 0) {
                     localStorage.setItem('churchOfferings', JSON.stringify(churchOfferingsData.list));
                     console.log('Firebase에서 헌금 로드:', fbOfferingsCount + '건');
                 } else if (localOfferings.length > 0) {
@@ -5309,7 +5309,7 @@
                 const localExpenses = JSON.parse(localStorage.getItem('churchExpenses') || '[]');
                 const fbExpensesCount = churchExpensesData?.list?.length || 0;
                 
-                if (fbExpensesCount >= localExpenses.length && fbExpensesCount > 0) {
+                if (fbExpensesCount > 0) {
                     localStorage.setItem('churchExpenses', JSON.stringify(churchExpensesData.list));
                     console.log('Firebase에서 지출 로드:', fbExpensesCount + '건');
                 } else if (localExpenses.length > 0) {
@@ -5322,7 +5322,7 @@
                 const localBudgets = JSON.parse(localStorage.getItem('churchBudgets') || '[]');
                 const fbBudgetsCount = churchBudgetsData?.list?.length || 0;
                 
-                if (fbBudgetsCount >= localBudgets.length && fbBudgetsCount > 0) {
+                if (fbBudgetsCount > 0) {
                     localStorage.setItem('churchBudgets', JSON.stringify(churchBudgetsData.list));
                     console.log('Firebase에서 예산 로드:', fbBudgetsCount + '건');
                 } else if (localBudgets.length > 0) {
@@ -5335,7 +5335,7 @@
                 const localPaymentReqs = JSON.parse(localStorage.getItem('paymentRequests') || '[]');
                 const fbPaymentReqsCount = paymentRequestsData?.list?.length || 0;
                 
-                if (fbPaymentReqsCount >= localPaymentReqs.length && fbPaymentReqsCount > 0) {
+                if (fbPaymentReqsCount > 0) {
                     localStorage.setItem('paymentRequests', JSON.stringify(paymentRequestsData.list));
                 } else if (localPaymentReqs.length > 0) {
                     await saveToFirestore('paymentRequests', { list: localPaymentReqs });
