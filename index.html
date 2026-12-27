@@ -18410,15 +18410,68 @@
             document.getElementById('reportModal').classList.remove('active');
         }
         
-        // IRS 교인 목록 로드
+        // IRS: 세대(가족) 단위 집계 — 헌금 순위와 같은 기준
+        const IRS_TYPES = [
+            { kr: '십일조', en: 'Tithe' },
+            { kr: '감사헌금', en: 'Thanksgiving' },
+            { kr: '주일헌금', en: 'Sunday' },
+            { kr: '절기헌금', en: 'Seasonal' },
+            { kr: '지정헌금', en: 'Designated' },
+            { kr: '건축헌금', en: 'Building' },
+            { kr: '선교헌금', en: 'Mission' },
+            { kr: '구제헌금', en: 'Benevolence' },
+            { kr: '특별헌금', en: 'Special' },
+            { kr: '작정헌금', en: 'Pledge' },
+            { kr: '기타', en: 'Other' }
+        ];
+        function irsFamilyHead(name) {
+            const m = members.find(x => x.nameKr === name);
+            return (m && m.familyHead && m.familyHead.trim() !== '') ? m.familyHead.trim() : name;
+        }
+        function irsEnglishName(koreanName) {
+            const m = members.find(x => x.nameKr === koreanName);
+            return (m && m.nameEn) ? m.nameEn : koreanName;
+        }
+        function irsCollect(year, selected) {
+            const known = IRS_TYPES.map(t => t.kr);
+            const fams = {};
+            offerings.forEach(o => {
+                if (!o.date || !o.date.startsWith(String(year))) return;
+                const head = irsFamilyHead(o.name);
+                if (selected !== 'all' && head !== selected) return;
+                if (!fams[head]) fams[head] = { head: head, givers: [], cents: 0, details: {} };
+                const f = fams[head];
+                if (!f.givers.includes(o.name)) f.givers.push(o.name);
+                const c = Math.round((parseFloat(o.amount) || 0) * 100);
+                const type = known.includes(o.type) ? o.type : '기타';
+                f.details[type] = (f.details[type] || 0) + c;
+                f.cents += c;
+            });
+            return Object.values(fams).map(f => {
+                const givers = f.givers.slice().sort((a, b) => (a === f.head ? -1 : b === f.head ? 1 : 0));
+                const details = {};
+                Object.keys(f.details).forEach(k => details[k] = f.details[k] / 100);
+                return { name: givers.join(', '), nameEn: givers.map(irsEnglishName).join(', '), total: f.cents / 100, details: details };
+            });
+        }
+
+        // IRS 교인 목록 로드 (세대 단위)
         function loadIRSMemberList() {
             const select = document.getElementById('irsMember');
             select.innerHTML = '<option value="all">All Members</option>';
-            
-            // 헌금한 교인 목록 추출
-            const uniqueNames = [...new Set(offerings.map(o => o.name))];
-            uniqueNames.sort().forEach(name => {
-                select.innerHTML += `<option value="${name}">${name}</option>`;
+            const fams = {};
+            offerings.forEach(o => {
+                if (!o.name) return;
+                const head = irsFamilyHead(o.name);
+                if (!fams[head]) fams[head] = [];
+                if (!fams[head].includes(o.name)) fams[head].push(o.name);
+            });
+            Object.keys(fams).sort().forEach(head => {
+                const names = fams[head].sort((a, b) => (a === head ? -1 : b === head ? 1 : 0));
+                const opt = document.createElement('option');
+                opt.value = head;
+                opt.textContent = names.join(', ');
+                select.appendChild(opt);
             });
         }
         
@@ -18428,51 +18481,14 @@
             const memberName = document.getElementById('irsMember').value;
             const container = document.getElementById('irsPreview');
             
-            // 해당 연도 헌금 필터
-            let filtered = offerings.filter(o => {
-                return o.date && o.date.startsWith(String(year));
-            });
-            
-            if (memberName !== 'all') {
-                filtered = filtered.filter(o => o.name === memberName);
-            }
-            
-            if (filtered.length === 0) {
+            // 해당 연도 헌금 — 세대 단위 집계
+            const memberTotals = {};
+            irsCollect(year, memberName).forEach((f, i) => memberTotals[i] = f);
+            if (Object.keys(memberTotals).length === 0) {
                 container.innerHTML = '<p style="text-align: center; color: #666;">No donation records found for the selected criteria.</p>';
                 return;
             }
-            
-            // 한글 이름 → 영문 이름 변환 함수
-            function getEnglishName(koreanName) {
-                const member = members.find(m => m.nameKr === koreanName);
-                if (member && member.nameEn) {
-                    return member.nameEn;
-                }
-                // 영문 이름 없으면 한글 이름 그대로 반환
-                return koreanName;
-            }
-            
-            // 교인별 집계
-            const memberTotals = {};
-            filtered.forEach(o => {
-                if (!memberTotals[o.name]) {
-                    memberTotals[o.name] = { name: o.name, nameEn: getEnglishName(o.name), total: 0, details: {} };
-                }
-                memberTotals[o.name].total += o.amount;
-                memberTotals[o.name].details[o.type] = (memberTotals[o.name].details[o.type] || 0) + o.amount;
-            });
-            
-            // 영어 컬럼명 매핑 (한글과 1:1 매칭)
-            const typeMapping = [
-                { kr: '십일조', en: 'Tithe' },
-                { kr: '감사헌금', en: 'Thanksgiving' },
-                { kr: '주일헌금', en: 'Sunday' },
-                { kr: '건축헌금', en: 'Building' },
-                { kr: '선교헌금', en: 'Mission' },
-                { kr: '구제헌금', en: 'Benevolence' },
-                { kr: '특별헌금', en: 'Special' },
-                { kr: '기타', en: 'Other' }
-            ];
+            const typeMapping = IRS_TYPES;
             
             let html = `
                 <div style="text-align: center; margin-bottom: 20px; border-bottom: 2px solid #333; padding-bottom: 15px;">
@@ -18555,39 +18571,13 @@
             const year = parseInt(document.getElementById('irsYear').value);
             const memberName = document.getElementById('irsMember').value;
             
-            let filtered = offerings.filter(o => {
-                return o.date && o.date.startsWith(String(year));
-            });
-            
-            if (memberName !== 'all') {
-                filtered = filtered.filter(o => o.name === memberName);
-            }
-            
-            if (filtered.length === 0) {
+            const memberTotals = {};
+            irsCollect(year, memberName).forEach((f, i) => memberTotals[i] = f);
+            if (Object.keys(memberTotals).length === 0) {
                 alert('No data to export.');
                 return;
             }
-            
-            // 교인별 집계
-            const memberTotals = {};
-            filtered.forEach(o => {
-                if (!memberTotals[o.name]) {
-                    memberTotals[o.name] = { name: o.name, total: 0, details: {} };
-                }
-                memberTotals[o.name].total += o.amount;
-                memberTotals[o.name].details[o.type] = (memberTotals[o.name].details[o.type] || 0) + o.amount;
-            });
-            
-            const typeMapping = [
-                { kr: '십일조', en: 'Tithe' },
-                { kr: '감사헌금', en: 'Thanksgiving' },
-                { kr: '주일헌금', en: 'Sunday' },
-                { kr: '건축헌금', en: 'Building' },
-                { kr: '선교헌금', en: 'Mission' },
-                { kr: '구제헌금', en: 'Benevolence' },
-                { kr: '특별헌금', en: 'Special' },
-                { kr: '기타', en: 'Other' }
-            ];
+            const typeMapping = IRS_TYPES;
             
             // CSV 생성
             let csv = 'Sacramento Glory Korean Church\n';
@@ -18596,7 +18586,7 @@
             csv += 'Donor Name,' + typeMapping.map(t => t.en).join(',') + ',Total\n';
             
             Object.values(memberTotals).sort((a, b) => b.total - a.total).forEach(member => {
-                csv += member.name + ',' + typeMapping.map(t => (member.details[t.kr] || 0).toFixed(2)).join(',') + ',' + member.total.toFixed(2) + '\n';
+                csv += '"' + member.nameEn + '",' + typeMapping.map(t => (member.details[t.kr] || 0).toFixed(2)).join(',') + ',' + member.total.toFixed(2) + '\n';
             });
             
             // 합계 추가
