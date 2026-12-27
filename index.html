@@ -2737,11 +2737,8 @@
                         <p style="margin: 5px 0 0 0; opacity: 0.9; font-size: 0.95em;">주일 예배 연간 출석 현황</p>
                     </div>
                     <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
-                        <select id="attendanceYear" class="form-control" style="width: auto; padding: 8px;" onchange="loadYearlyAttendanceSheet()">
-                            <option value="2026">2026년</option>
-                            <option value="2025">2025년</option>
-                            <option value="2024">2024년</option>
-                        </select>
+                        <select id="attendanceYear" class="form-control" style="width: auto; padding: 8px;" onchange="loadYearlyAttendanceSheet()"></select>
+                        <script>(function(){var s=document.getElementById('attendanceYear'),y=new Date().getFullYear();for(var i=y;i>=y-3;i--){var o=document.createElement('option');o.value=i;o.textContent=i+'년';s.appendChild(o);}})();</script>
                         <div style="text-align: center; background: rgba(255,255,255,0.15); padding: 10px 18px; border-radius: 10px;">
                             <div style="font-size: 1.5em; font-weight: bold;" id="totalMemberCount">0</div>
                             <div style="font-size: 0.8em; opacity: 0.9;">총 교인</div>
@@ -4106,11 +4103,8 @@
                         <div class="form-row">
                             <div class="form-group">
                                 <label class="form-label">Year</label>
-                                <select class="form-control" id="irsYear">
-                                    <option value="2025">2025</option>
-                                    <option value="2024">2024</option>
-                                    <option value="2023">2023</option>
-                                </select>
+                                <select class="form-control" id="irsYear"></select>
+                                <script>(function(){var s=document.getElementById('irsYear'),d=new Date(),y=d.getFullYear(),def=d.getMonth()<3?y-1:y;for(var i=y;i>=y-5;i--){var o=document.createElement('option');o.value=i;o.textContent=i;if(i===def)o.selected=true;s.appendChild(o);}})();</script>
                             </div>
                             <div class="form-group">
                                 <label class="form-label">Member</label>
