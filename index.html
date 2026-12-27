@@ -4114,12 +4114,19 @@
                             </div>
                         </div>
                     </div>
+                    <style>
+#irsPreview.irs-editing [contenteditable="true"]{background:#fffbea;outline:1px dashed #f59e0b;}
+#irsPreview.irs-editing [contenteditable="true"]:focus{background:#fff3c4;outline:2px solid #f59e0b;}
+</style>
                     <div id="irsPreview" style="background: white; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px; max-height: 400px; overflow-y: auto;">
                         <p style="text-align: center; color: #666;">Select year and member, then click Preview.</p>
                     </div>
                     <div class="btn-group" style="justify-content: center; margin-top: 20px;">
                         <button class="btn btn-primary" onclick="generateIRSReport()">📋 Preview</button>
                         <button class="btn btn-success" onclick="printIRSReport()">🖨️ Print</button>
+                        <button class="btn" id="irsEditBtn" style="background:#f59e0b;color:white;" onclick="toggleIRSEdit()">✏️ 직접 수정</button>
+                        <button class="btn" style="background:#0ea5e9;color:white;" onclick="blankIRSForm()">📝 빈 양식</button>
+                        <button class="btn" id="irsAddRowBtn" style="background:#64748b;color:white;display:none;" onclick="addIRSRow()">➕ 줄 추가</button>
                         <button class="btn btn-secondary" onclick="closeReportModal()">Close</button>
                     </div>
                 </div>
@@ -18564,6 +18571,7 @@
             `;
             
             container.innerHTML = html;
+            irsSetEditable(false);
         }
         
         // 구글 시트로 IRS 보고서 내보내기
@@ -18619,9 +18627,121 @@
             alert('CSV file downloaded.\nOpen in Google Sheets: File > Import');
         }
         
+        // ===== IRS 서류 수작업(직접 수정) =====
+        function irsParse(t) { const v = parseFloat(String(t || '').replace(/[^0-9.\-]/g, '')); return isNaN(v) ? 0 : v; }
+        function irsTable() { return document.querySelector('#irsPreview table'); }
+        function irsRecalc() {
+            const tb = irsTable(); if (!tb) return;
+            const rows = [...tb.tBodies[0].rows];
+            const foot = tb.tFoot ? tb.tFoot.rows[0] : null;
+            if (!rows.length) return;
+            const n = rows[0].cells.length;
+            const colSum = new Array(n).fill(0);
+            rows.forEach(r => {
+                let t = 0;
+                for (let i = 1; i < n - 1; i++) { const v = Math.round(irsParse(r.cells[i].textContent) * 100); t += v; colSum[i] += v; }
+                r.cells[n - 1].textContent = formatMoney(t / 100);
+                colSum[n - 1] += t;
+            });
+            if (foot) for (let i = 1; i < n; i++) foot.cells[i].textContent = formatMoney(colSum[i] / 100);
+        }
+        function irsSetEditable(on) {
+            const box = document.getElementById('irsPreview');
+            box.classList.toggle('irs-editing', on);
+            const tb = irsTable();
+            // 제목·문구·서명란 글자
+            box.querySelectorAll('h2,h3,p').forEach(el => { if (on) el.setAttribute('contenteditable', 'true'); else el.removeAttribute('contenteditable'); });
+            if (tb) {
+                [...tb.tBodies[0].rows].forEach(r => {
+                    const n = r.cells.length;
+                    for (let i = 0; i < n - 1; i++) { if (on) r.cells[i].setAttribute('contenteditable', 'true'); else r.cells[i].removeAttribute('contenteditable'); }
+                });
+            }
+            const btn = document.getElementById('irsEditBtn');
+            if (btn) btn.textContent = on ? '✅ 수정 끝' : '✏️ 직접 수정';
+            const add = document.getElementById('irsAddRowBtn');
+            if (add) add.style.display = on ? '' : 'none';
+            window.__irsEditing = on;
+        }
+        function toggleIRSEdit() {
+            if (!irsTable()) { alert('먼저 Preview를 누르거나 빈 양식을 여세요.'); return; }
+            irsSetEditable(!window.__irsEditing);
+            if (!window.__irsEditing) irsRecalc();
+        }
+        function addIRSRow() {
+            const tb = irsTable(); if (!tb) return;
+            const body = tb.tBodies[0];
+            const src = body.rows[body.rows.length - 1];
+            const r = src.cloneNode(true);
+            r.cells[0].textContent = 'Donor Name';
+            for (let i = 1; i < r.cells.length; i++) r.cells[i].textContent = formatMoney(0);
+            body.appendChild(r);
+            irsSetEditable(true);
+            irsRecalc();
+        }
+        function blankIRSForm() {
+            const year = document.getElementById('irsYear').value;
+            const box = document.getElementById('irsPreview');
+            const td = 'border: 1px solid #ddd; padding: 10px;';
+            const zeros = IRS_TYPES.map(() => `<td style="${td} text-align: right;">${formatMoney(0)}</td>`).join('');
+            box.innerHTML = `
+                <div style="text-align: center; margin-bottom: 20px; border-bottom: 2px solid #333; padding-bottom: 15px;">
+                    <h2 style="margin: 0; font-size: 1.5em;">Sacramento Glory Korean Church</h2>
+                    <p style="margin: 5px 0; color: #666;">EIN# 88-1719323</p>
+                    <h3 style="margin: 15px 0 5px 0; color: #333;">${year} Contribution Statement</h3>
+                    <p style="margin: 0; color: #666; font-size: 0.9em;">For IRS Tax Deduction Purposes</p>
+                </div>
+                <p style="margin: 0 0 12px 0;">Donor Address: </p>
+                <table style="width: 100%; border-collapse: collapse; font-size: 0.9em;">
+                    <thead><tr style="background: #f7fafc;">
+                        <th style="${td}">Donor Name</th>
+                        ${IRS_TYPES.map(t => `<th style="${td}">${t.en}</th>`).join('')}
+                        <th style="${td} background: #667eea; color: white;">Total</th>
+                    </tr></thead>
+                    <tbody><tr>
+                        <td style="${td} font-weight: bold;">Donor Name</td>${zeros}
+                        <td style="${td} text-align: right; font-weight: bold; color: #667eea;">${formatMoney(0)}</td>
+                    </tr></tbody>
+                    <tfoot><tr style="background: #edf2f7; font-weight: bold;">
+                        <td style="${td}">Total</td>${zeros}
+                        <td style="${td} text-align: right; color: #e53e3e;">${formatMoney(0)}</td>
+                    </tr></tfoot>
+                </table>
+                <div style="margin-top: 30px; padding: 20px; background: #f7fafc; border-radius: 8px;">
+                    <p style="margin: 0 0 20px 0; font-size: 0.85em; color: #666;">
+                        * This statement is provided for tax deduction purposes.<br>
+                        * No goods or services were provided in exchange for these contributions.<br>
+                        * Please keep this statement for your tax records.
+                    </p>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 30px;">
+                        <div>
+                            <p style="margin: 0 0 5px 0; font-weight: bold;">Church Officer Signature:</p>
+                            <div style="border-bottom: 1px solid #333; height: 40px; margin-bottom: 5px;"></div>
+                            <p style="margin: 0; font-size: 0.85em; color: #666;">Name: _______________________</p>
+                            <p style="margin: 5px 0 0 0; font-size: 0.85em; color: #666;">Title: _______________________</p>
+                        </div>
+                        <div>
+                            <p style="margin: 0 0 5px 0; font-weight: bold;">Date:</p>
+                            <div style="border-bottom: 1px solid #333; height: 40px; margin-bottom: 5px;"></div>
+                            <p style="margin: 0; font-size: 0.85em; color: #666;">Issue Date: ${new Date().toLocaleDateString('en-US')}</p>
+                        </div>
+                    </div>
+                </div>
+                <div style="text-align: center; margin-top: 20px; padding-top: 15px; border-top: 1px solid #ddd;">
+                    <p style="margin: 0; font-size: 0.8em; color: #888;">Sacramento Glory Korean Church | EIN# 88-1719323</p>
+                </div>`;
+            irsSetEditable(true);
+        }
+        document.addEventListener('input', e => { if (window.__irsEditing && e.target.closest && e.target.closest('#irsPreview tbody')) irsRecalc(); });
+        document.addEventListener('focusout', e => {
+            const c = e.target.closest && e.target.closest('#irsPreview tbody td');
+            if (!c || !window.__irsEditing || c.cellIndex === 0) return;
+            c.textContent = formatMoney(irsParse(c.textContent)); irsRecalc();
+        });
+
         // IRS 보고서 인쇄
         function printIRSReport() {
-            const content = document.getElementById('irsPreview').innerHTML;
+            const content = document.getElementById('irsPreview').innerHTML.replace(/ contenteditable="true"/g, '');
             if (content.includes('Select year')) {
                 alert('Please generate a preview first.');
                 return;
