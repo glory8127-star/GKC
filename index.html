@@ -910,6 +910,8 @@
         let firebaseReady = false;
         
         // 금액 포맷팅 함수 ($1,000.00 형식)
+        // 헌금 외 수입 (IRS 기부영수증·헌금순위 제외)
+        function isDonation(o) { return !['시설사용료', '타교회후원', '이자수입', '기타수입'].includes(o && o.type); }
         function formatMoney(amount) {
             return '$' + parseFloat(amount || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
         }
@@ -3581,6 +3583,12 @@
                                     <option value="특별헌금">특별헌금</option>
                                     <option value="작정헌금">작정헌금</option>
                                     <option value="기타">기타</option>
+                                    <optgroup label="헌금 외 수입 (기부영수증 대상 아님)">
+                                        <option value="시설사용료">시설사용료 (렌트)</option>
+                                        <option value="타교회후원">타교회·단체 후원</option>
+                                        <option value="이자수입">이자수입</option>
+                                        <option value="기타수입">기타수입</option>
+                                    </optgroup>
                                 </select>
                             </div>
                             <div class="form-group">
@@ -3669,6 +3677,13 @@
                                     <option value="구제헌금">구제헌금</option>
                                     <option value="특별헌금">특별헌금</option>
                                     <option value="작정헌금">작정헌금</option>
+                                    <option value="기타">기타</option>
+                                    <optgroup label="헌금 외 수입 (기부영수증 대상 아님)">
+                                        <option value="시설사용료">시설사용료 (렌트)</option>
+                                        <option value="타교회후원">타교회·단체 후원</option>
+                                        <option value="이자수입">이자수입</option>
+                                        <option value="기타수입">기타수입</option>
+                                    </optgroup>
                                 </select>
                             </div>
                             <div class="form-group" style="align-self: flex-end;">
@@ -13593,24 +13608,24 @@
             const lastYearMonth = `${lastMonthYear}-${String(lastMonth + 1).padStart(2, '0')}`;
             
             // 지난주 헌금
-            const lastWeekOfferings = offerings.filter(o => {
+            const lastWeekOfferings = offerings.filter(isDonation).filter(o => {
                 const d = new Date(o.date + 'T00:00:00');
                 return d >= startOfLastWeek && d <= endOfLastWeek;
             });
             
             // 이번주 헌금
-            const weeklyOfferings = offerings.filter(o => {
+            const weeklyOfferings = offerings.filter(isDonation).filter(o => {
                 const d = new Date(o.date + 'T00:00:00');
                 return d >= startOfWeek && d <= endOfWeek;
             });
             
             // 지난달 헌금 (문자열 비교)
-            const lastMonthOfferings = offerings.filter(o => {
+            const lastMonthOfferings = offerings.filter(isDonation).filter(o => {
                 return o.date && o.date.startsWith(lastYearMonth);
             });
             
             // 이번달 헌금 (문자열 비교)
-            const monthlyOfferings = offerings.filter(o => {
+            const monthlyOfferings = offerings.filter(isDonation).filter(o => {
                 return o.date && o.date.startsWith(currentYearMonth);
             });
             
@@ -13646,7 +13661,7 @@
             const currentMonth = now.getMonth();
             
             // 기간별 헌금 필터링
-            let filteredOfferings = [...offerings];
+            let filteredOfferings = offerings.filter(isDonation);
             
             if (period === 'month') {
                 const yearMonth = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}`;
@@ -18232,7 +18247,7 @@
             }
             
             // 종류별 집계
-            const types = ['십일조', '감사헌금', '주일헌금', '절기헌금', '지정헌금', '건축헌금', '선교헌금', '구제헌금', '특별헌금', '작정헌금', '기타'];
+            const types = ['십일조', '감사헌금', '주일헌금', '절기헌금', '지정헌금', '건축헌금', '선교헌금', '구제헌금', '특별헌금', '작정헌금', '기타', '시설사용료', '타교회후원', '이자수입', '기타수입'];
             const colors = ['#48bb78', '#4299e1', '#ed8936', '#9f7aea', '#f56565', '#38b2ac', '#d69e2e', '#718096'];
             const typeTotals = {};
             types.forEach(t => typeTotals[t] = 0);
@@ -18443,7 +18458,7 @@
             const known = IRS_TYPES.map(t => t.kr);
             const fams = {};
             offerings.forEach(o => {
-                if (!o.date || !o.date.startsWith(String(year))) return;
+                if (!o.date || !o.date.startsWith(String(year)) || !isDonation(o)) return;
                 const head = irsFamilyHead(o.name);
                 if (selected !== 'all' && head !== selected) return;
                 if (!fams[head]) fams[head] = { head: head, givers: [], cents: 0, details: {} };
@@ -18468,7 +18483,7 @@
             select.innerHTML = '<option value="all">All Members</option>';
             const fams = {};
             offerings.forEach(o => {
-                if (!o.name) return;
+                if (!o.name || !isDonation(o)) return;
                 const head = irsFamilyHead(o.name);
                 if (!fams[head]) fams[head] = [];
                 if (!fams[head].includes(o.name)) fams[head].push(o.name);
@@ -18822,7 +18837,7 @@
                         <tbody>
                 `;
                 
-                const types = ['십일조', '감사헌금', '주일헌금', '절기헌금', '지정헌금', '건축헌금', '선교헌금', '구제헌금', '특별헌금', '작정헌금', '기타'];
+                const types = ['십일조', '감사헌금', '주일헌금', '절기헌금', '지정헌금', '건축헌금', '선교헌금', '구제헌금', '특별헌금', '작정헌금', '기타', '시설사용료', '타교회후원', '이자수입', '기타수입'];
                 types.forEach(type => {
                     const count = filteredIncome.filter(o => o.type === type).length;
                     const amount = typeTotals[type] || 0;
@@ -18837,6 +18852,20 @@
                     }
                 });
                 
+                const donIncome = filteredIncome.filter(isDonation);
+                const nonIncome = filteredIncome.filter(o => !isDonation(o));
+                const sumOf = arr => arr.reduce((t, o) => t + o.amount, 0);
+                html += `
+                            <tr style="background: #f0f9ff; font-weight: 600;">
+                                <td style="border: 1px solid #ddd; padding: 10px;">헌금 소계</td>
+                                <td style="border: 1px solid #ddd; padding: 10px; text-align: right;">${donIncome.length}건</td>
+                                <td style="border: 1px solid #ddd; padding: 10px; text-align: right;">${formatMoney(sumOf(donIncome))}</td>
+                            </tr>
+                            <tr style="background: #fff7ed; font-weight: 600;">
+                                <td style="border: 1px solid #ddd; padding: 10px;">헌금 외 수입 소계</td>
+                                <td style="border: 1px solid #ddd; padding: 10px; text-align: right;">${nonIncome.length}건</td>
+                                <td style="border: 1px solid #ddd; padding: 10px; text-align: right;">${formatMoney(sumOf(nonIncome))}</td>
+                            </tr>`;
                 html += `
                         </tbody>
                         <tfoot>
@@ -19059,7 +19088,7 @@
                 csv += '=== 수입 내역 (종류별 합계) ===\n';
                 csv += '헌금 종류,건수,금액\n';
                 
-                const types = ['십일조', '감사헌금', '주일헌금', '절기헌금', '지정헌금', '건축헌금', '선교헌금', '구제헌금', '특별헌금', '작정헌금', '기타'];
+                const types = ['십일조', '감사헌금', '주일헌금', '절기헌금', '지정헌금', '건축헌금', '선교헌금', '구제헌금', '특별헌금', '작정헌금', '기타', '시설사용료', '타교회후원', '이자수입', '기타수입'];
                 types.forEach(type => {
                     const items = filteredIncome.filter(o => o.type === type);
                     if (items.length > 0) {
@@ -19068,6 +19097,9 @@
                     }
                 });
                 
+                const _don = filteredIncome.filter(isDonation), _non = filteredIncome.filter(o => !isDonation(o));
+                csv += `헌금 소계,${_don.length},${_don.reduce((t, o) => t + o.amount, 0).toFixed(2)}\n`;
+                csv += `헌금 외 수입 소계,${_non.length},${_non.reduce((t, o) => t + o.amount, 0).toFixed(2)}\n`;
                 const incomeTotal = filteredIncome.reduce((sum, o) => sum + o.amount, 0);
                 csv += `수입 합계,${filteredIncome.length},${incomeTotal.toFixed(2)}\n\n`;
             }
